@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Memory Flip Card — Plugin Proof of Concept</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css" />
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      color: #222;
+    }
+
+    .container {
+      width: 900px;
+      max-width: 95%;
+      margin: auto;
+    }
+
+    section {
+      padding: 30px 0;
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin-top: 0;
+    }
+
+    .panel {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+
+    .sidebar,
+    .board-wrap,
+    .rationale-box {
+      padding: 20px;
+    }
+
+    .section-head {
+      margin-bottom: 20px;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 5px 10px;
+      background: #e6f2ff;
+      border: 1px solid #cde;
+      border-radius: 4px;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+
+    .game-shell {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      gap: 20px;
+    }
+
+    .difficulty {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    .btn {
+      padding: 10px;
+      border: 1px solid #ccc;
+      background: #f0f0f0;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: #e5e5e5;
+    }
+
+    .btn-primary {
+      background: #4da3ff;
+      color: white;
+      border: none;
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 15px 0;
+    }
+
+    .meta .box {
+      border: 1px solid #ddd;
+      padding: 10px;
+      border-radius: 6px;
+    }
+
+    .value {
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .status {
+      border: 1px solid #ddd;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .memory-card {
+      aspect-ratio: 1/1;
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .memory-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform .5s;
+    }
+
+    .memory-card.flipped .memory-card-inner,
+    .memory-card.matched .memory-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .memory-face {
+      position: absolute;
+      inset: 0;
+      border: 1px solid #aaa;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      backface-visibility: hidden;
+    }
+
+    .memory-front {
+      background: #ddd;
+    }
+
+    .memory-back {
+      background: white;
+      transform: rotateY(180deg);
+    }
+
+    .rationale-box p {
+      color: #444;
+    }
+
+    ul {
+      padding-left: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <section id="game">
+    <div class="container">
+      <div class="section-head" data-aos="fade-right">
+        <div>
+          <div class="pill">A2 - Plugin Proof of Concept</div>
+          <h2>Memory Flip Card Game</h2>
+        </div>
+        <p>
+          The objective is simple: flip two cards at a time and match all pairs in as few moves as possible.
+        </p>
+      </div>
+
+      <div class="game-shell">
+        <aside class="panel sidebar" data-aos="fade-up">
+          <h3>Game Controls</h3>
+          <p>Choose a difficulty, then match all pairs. Restart any time to shuffle the board again.</p>
+
+          <div class="difficulty">
+            <button class="btn btn-secondary difficulty-btn" data-pairs="6">Easy • 6 pairs</button>
+            <button class="btn btn-secondary difficulty-btn" data-pairs="8">Medium • 8 pairs</button>
+          </div>
+
+          <button id="restartBtn" class="btn btn-primary">Restart Game</button>
+
+          <div class="meta">
+            <div class="box">
+              <p style="margin-bottom:6px">Moves</p>
+              <div class="value" id="moves">0</div>
+            </div>
+            <div class="box">
+              <p style="margin-bottom:6px">Matches</p>
+              <div class="value" id="matches">0</div>
+            </div>
+          </div>
+
+          <div class="status" id="statusMessage">
+            Flip any two cards to begin. Try to remember their positions.
+          </div>
+        </aside>
+
+        <div class="panel board-wrap" data-aos="fade-up" data-aos-delay="100">
+          <div class="board" id="board"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="rationale">
+    <div class="container">
+      <div class="panel rationale-box" data-aos="fade-up">
+        <div class="pill" style="margin-bottom: 16px;">Design Rationale</div>
+        <p>
+          The objective of this project is to demonstrate how a JavaScript plugin can be integrated into a small
+          interactive web application. I chose to implement a memory flip card game because it is a familiar interaction
+          pattern that still requires meaningful JavaScript logic such as randomization, state tracking, conditional
+          matching, and user feedback. This makes the proof-of-concept more functional than a static interface example
+          and allows users to immediately understand and test the interaction.
+        </p>
+        <p>
+          For the plugin component, this project integrates AOS (Animate On Scroll). AOS is a lightweight JavaScript
+          library that enables smooth animations when elements enter the viewport during scrolling. Instead of manually
+          creating scroll-based animations using complex JavaScript or CSS, the plugin allows developers to apply
+          animations easily through simple HTML attributes such as data-aos="fade-up" or data-aos="fade-right". In this
+          project, AOS is used to animate key interface elements including the game section and control panel, which
+          improves the visual hierarchy and overall user experience.
+        </p>
+      </div>
+    </div>
+  </section>
+  <section id="references">
+    <div class="container">
+      <div class="panel rationale-box" data-aos="fade-up">
+        <div class="pill" style="margin-bottom:16px;">References</div>
+        <ul>
+          <li>
+            Michalsnik. (2024). <i>AOS – Animate On Scroll Library</i>.
+            GitHub Repository.
+            https://github.com/michalsnik/aos
+          </li>
+
+          <li>
+            AOS Documentation. (2024).
+            <i>Animate On Scroll Library</i>.
+            https://michalsnik.github.io/aos/
+          </li>
+
+          <li>
+            Mozilla Developer Network. (2024).
+            <i>JavaScript Guide</i>.
+            https://developer.mozilla.org/en-US/docs/Web/JavaScript
+          </li>
+
+          <li>
+            W3Schools. (2024).
+            <i>JavaScript HTML DOM</i>.
+            https://www.w3schools.com/js/js_htmldom.asp
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+  <script>
+    AOS.init({ duration: 700, once: true, easing: 'ease-out-cubic' });
+
+    const emojiPool = ['🍎', '🍋', '🍇', '🍒', '🍉', '🥝', '🍓', '🥥'];
+    const board = document.getElementById('board');
+    const movesEl = document.getElementById('moves');
+    const matchesEl = document.getElementById('matches');
+    const statusMessage = document.getElementById('statusMessage');
+    const restartBtn = document.getElementById('restartBtn');
+    const difficultyBtns = document.querySelectorAll('.difficulty-btn');
+
+    let firstCard = null;
+    let secondCard = null;
+    let lockBoard = false;
+    let moves = 0;
+    let matches = 0;
+    let totalPairs = 8;
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function setStatus(message) {
+      statusMessage.textContent = message;
+    }
+
+    function updateStats() {
+      movesEl.textContent = moves;
+      matchesEl.textContent = matches + ' / ' + totalPairs;
+    }
+
+    function createCard(symbol, index) {
+      const card = document.createElement('button');
+      card.className = 'memory-card';
+      card.type = 'button';
+      card.dataset.symbol = symbol;
+      card.dataset.index = index;
+      card.setAttribute('aria-label', 'Memory card');
+
+      card.innerHTML = `
+        <div class="memory-card-inner">
+          <div class="memory-face memory-front">?</div>
+          <div class="memory-face memory-back">${symbol}</div>
+        </div>
+      `;
+
+      card.addEventListener('click', () => handleFlip(card));
+      return card;
+    }
+
+    function resetTurn() {
+      [firstCard, secondCard] = [null, null];
+      lockBoard = false;
+    }
+
+    function finishGame() {
+      setStatus(`Nice. You matched all ${totalPairs} pairs in ${moves} moves.`);
+    }
+
+    function handleFlip(card) {
+      if (lockBoard || card === firstCard || card.classList.contains('matched') || card.classList.contains('flipped')) return;
+
+      card.classList.add('flipped');
+
+      if (!firstCard) {
+        firstCard = card;
+        setStatus('Good start. Now find the matching card.');
+        return;
+      }
+
+      secondCard = card;
+      moves += 1;
+      updateStats();
+
+      if (firstCard.dataset.symbol === secondCard.dataset.symbol) {
+        firstCard.classList.add('matched');
+        secondCard.classList.add('matched');
+        matches += 1;
+        updateStats();
+        setStatus('Match found. Keep going.');
+        resetTurn();
+
+        if (matches === totalPairs) finishGame();
+        return;
+      }
+
+      lockBoard = true;
+      setStatus('Not a match. Try to remember the positions.');
+      setTimeout(() => {
+        firstCard.classList.remove('flipped');
+        secondCard.classList.remove('flipped');
+        resetTurn();
+      }, 850);
+    }
+
+    function buildBoard(pairs = totalPairs) {
+      totalPairs = pairs;
+      firstCard = null;
+      secondCard = null;
+      lockBoard = false;
+      moves = 0;
+      matches = 0;
+      updateStats();
+      setStatus('Flip any two cards to begin. Try to remember their positions.');
+
+      const symbols = shuffle([...emojiPool].slice(0, totalPairs));
+      const deck = shuffle([...symbols, ...symbols]);
+
+      board.innerHTML = '';
+      deck.forEach((symbol, index) => {
+        board.appendChild(createCard(symbol, index));
+      });
+    }
+
+    difficultyBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        difficultyBtns.forEach(b => b.classList.remove('btn-primary'));
+        difficultyBtns.forEach(b => b.classList.add('btn-secondary'));
+        btn.classList.remove('btn-secondary');
+        btn.classList.add('btn-primary');
+        buildBoard(Number(btn.dataset.pairs));
+      });
+    });
+
+    restartBtn.addEventListener('click', () => buildBoard(totalPairs));
+
+    difficultyBtns[1].classList.remove('btn-secondary');
+    difficultyBtns[1].classList.add('btn-primary');
+    buildBoard(8);
+  </script>
+</body>
+
+</html>
